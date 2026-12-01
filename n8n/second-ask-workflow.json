@@ -1,0 +1,568 @@
+{
+  "name": "Second Ask - repeat contact escalation",
+  "nodes": [
+    {
+      "id": "a1",
+      "name": "New email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail (support inbox)"
+        }
+      }
+    },
+    {
+      "id": "a2",
+      "name": "Form, SMS or call note",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        220
+      ],
+      "webhookId": "second-ask-intake",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "second-ask-intake",
+        "responseMode": "onReceived",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "Intake shared secret"
+        }
+      },
+      "notes": "Send the shared secret header from your form handler, SMS tool and call-note app. Reject anything else."
+    },
+    {
+      "id": "a3",
+      "name": "Normalize email",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "contact_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "e2",
+              "name": "received_at",
+              "value": "={{ $json.date }}",
+              "type": "string"
+            },
+            {
+              "id": "e3",
+              "name": "channel",
+              "value": "email",
+              "type": "string"
+            },
+            {
+              "id": "e4",
+              "name": "customer_name",
+              "value": "={{ $json.from.value[0].name }}",
+              "type": "string"
+            },
+            {
+              "id": "e5",
+              "name": "email",
+              "value": "={{ $json.from.value[0].address.toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "e6",
+              "name": "phone",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e7",
+              "name": "message",
+              "value": "={{ $json.subject }} {{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "e8",
+              "name": "status",
+              "value": "open",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a4",
+      "name": "Normalize form/SMS/call",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        220
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "w1",
+              "name": "contact_id",
+              "value": "={{ $json.body.id }}",
+              "type": "string"
+            },
+            {
+              "id": "w2",
+              "name": "received_at",
+              "value": "={{ $json.body.received_at || $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "w3",
+              "name": "channel",
+              "value": "={{ $json.body.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "w4",
+              "name": "customer_name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "w5",
+              "name": "email",
+              "value": "={{ ($json.body.email || '').toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "w6",
+              "name": "phone",
+              "value": "={{ ($json.body.phone || '').replace(/\\D/g, '').slice(-10) }}",
+              "type": "string"
+            },
+            {
+              "id": "w7",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "w8",
+              "name": "status",
+              "value": "open",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a5",
+      "name": "Log contact",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        110
+      ],
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "contacts"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "a6",
+      "name": "Read contact history",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        110
+      ],
+      "executeOnce": true,
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "contacts"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "a7",
+      "name": "Score repeat contacts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        110
+      ],
+      "notes": "Why Code: links one customer across email and phone (union-find) and scores each customer+topic case. Topic rules are copied from rules.js. Only cases touched by the new contact are returned.",
+      "parameters": {
+        "jsCode": "const WINDOW_DAYS = 14;\nconst AVG_JOB = 450;\nconst now = Date.now();\n// Only report cases that include a contact logged in this run, so unrelated messages do not re-alert old cases.\nconst newIds = new Set($('Log contact').all().map(i => String(i.json.contact_id)));\nconst topics = [\n  [\"emergency\", /\\b(?:flood(?:s|ed|ing)?|burst pipes?|no heat|no hot water|gas smell|smell(?:s|ing)? (?:of )?gas|sewage)\\b/i],\n  [\"repeat_repair\", /\\b(?:same (?:problem|issue) (?:came|is|has come) back|still (?:leaking|not working)|fixed last week)\\b/i],\n  [\"no_show\", /\\b(?:(?:missed|late) (?:\\w+ )?appointment|appointment (?:was )?(?:missed|late)|(?:technician |tech )?never (?:came|showed(?: up)?)|no[ -]show|reschedul\\w*)\\b/i],\n  [\"billing\", /\\b(?:charg(?:e|ed|es|ing)|invoices?|refund\\w*|overcharg\\w*|double[ -]charg\\w*)\\b/i],\n  [\"quote\", /\\b(?:estimates?|quotes?|prices?|how much)\\b/i]\n];\nconst topicOf = m => (topics.find(([, re]) => re.test(m)) || ['general'])[0];\nconst rows = $input.all().map(i => i.json)\n  .map(r => ({ ...r, t: Date.parse(r.received_at), phone: String(r.phone || '').replace(/\\D/g, '').slice(-10) }))\n  .filter(r => r.t <= now && now - r.t <= WINDOW_DAYS * 864e5);\n// union-find on email and phone\nconst parent = rows.map((_, i) => i);\nconst find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));\nconst seen = {};\nrows.forEach((r, i) => [r.email && 'e:' + r.email, r.phone && 'p:' + r.phone].filter(Boolean).forEach(k => {\n  if (k in seen) parent[find(i)] = find(seen[k]); else seen[k] = i;\n}));\nconst groups = {};\nrows.forEach((r, i) => { const key = find(i) + '|' + topicOf(r.message); (groups[key] ||= []).push(r); });\nconst out = [];\nfor (const list of Object.values(groups)) {\n  list.sort((a, b) => a.t - b.t);\n  const last = list[list.length - 1];\n  const topic = topicOf(last.message);\n  if (last.status === 'resolved') continue;\n  if (!list.some(r => newIds.has(String(r.contact_id)))) continue;\n  if (list.length < 2 && !(topic === 'emergency' && last.status === 'open')) continue;\n  const text = list.map(r => r.message).join(' ').toLowerCase();\n  const reasons = [];\n  const add = (code, points, why) => reasons.push({ code, points, why });\n  if (list.length >= 2) add('REPEAT', list.length >= 4 ? 60 : list.length === 3 ? 45 : 30, `Asked ${list.length} times`);\n  const hours = last.status === 'open' ? Math.floor((now - last.t) / 36e5) : 0;\n  if (hours >= 4) add('WAITING', hours >= 72 ? 30 : hours >= 24 ? 20 : 10, `Waiting ${hours}h`);\n  const channels = [...new Set(list.map(r => r.channel))];\n  if (channels.length >= 2) add('CHANNEL_HOP', 10, `Tried ${channels.join(', ')}`);\n  const angry = ['again', 'still', 'third time', 'nobody', 'no one', 'ignored', 'ridiculous', 'waiting', 'unacceptable'].filter(w => text.includes(w));\n  if (angry.length) add('FRUSTRATION', Math.min(15, angry.length * 5), `Said: ${angry.join(', ')}`);\n  if (/(cancel|refund|another company|competitor|review|yelp|bbb|1 star|one star|lawyer)/.test(text) || channels.includes('review')) add('CHURN_THREAT', 20, 'Mentions leaving or a review');\n  if (topic === 'emergency') add('EMERGENCY', 25, 'Emergency job');\n  const score = Math.min(100, reasons.reduce((s, r) => s + r.points, 0));\n  const level = score >= 60 ? 'escalate' : score >= 30 ? 'watch' : 'ok';\n  if (level === 'ok') continue;\n  out.push({ json: { case_id: 'case-' + list[0].contact_id, customer: last.customer_name, email: list.map(r => r.email).filter(Boolean).pop() || '', phone: list.map(r => r.phone).filter(Boolean).pop() || '', topic, contacts: list.length, score, level, hours_waiting: hours, reasons: reasons.map(r => r.why).join('; '), history: list.map(r => `${r.channel}: ${r.message}`).join('\\n'), revenue_at_risk: level === 'escalate' ? AVG_JOB : 0 } });\n}\nreturn out.sort((a, b) => b.json.score - a.json.score);"
+      }
+    },
+    {
+      "id": "a8",
+      "name": "Escalate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        110
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.level }}",
+              "rightValue": "escalate",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a9",
+      "name": "Gemini drafts reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: 'You write for a home-services owner. Draft a short, sincere reply (60-110 words) to ' + $json.customer + ', who contacted us ' + $json.contacts + ' times about ' + $json.topic + '. Apologise once, name the count, give one concrete next step with a [placeholder] the owner fills in. No refund promises.\\n\\nHistory:\\n' + $json.history }] }] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "REPLACE_ME",
+          "name": "Gemini API key"
+        }
+      }
+    },
+    {
+      "id": "a10",
+      "name": "Alert owner in Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#second-ask"
+        },
+        "text": "=:rotating_light: *{{ $('Escalate?').item.json.customer }}* asked {{ $('Escalate?').item.json.contacts }} times about *{{ $('Escalate?').item.json.topic }}* (score {{ $('Escalate?').item.json.score }}).\n{{ $('Escalate?').item.json.reasons }}\n\n*History:*\n{{ $('Escalate?').item.json.history }}\n\n*Draft reply (approve before sending):*\n{{ $json.candidates ? $json.candidates[0].content.parts[0].text : 'Draft unavailable - reply by phone.' }}",
+        "otherOptions": {}
+      },
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "id": "a11",
+      "name": "Log escalation",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1920,
+        0
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "cases"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "case_id"
+          ],
+          "value": {
+            "case_id": "={{ $('Escalate?').item.json.case_id }}",
+            "customer": "={{ $('Escalate?').item.json.customer }}",
+            "score": "={{ $('Escalate?').item.json.score }}",
+            "level": "escalate",
+            "last_scored": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "id": "a12",
+      "name": "Add to watch list",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        220
+      ],
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "cases"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "case_id"
+          ],
+          "value": {
+            "case_id": "={{ $json.case_id }}",
+            "customer": "={{ $json.customer }}",
+            "score": "={{ $json.score }}",
+            "level": "watch",
+            "last_scored": "={{ $now.toISO() }}"
+          }
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New email": {
+      "main": [
+        [
+          {
+            "node": "Normalize email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form, SMS or call note": {
+      "main": [
+        [
+          {
+            "node": "Normalize form/SMS/call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize email": {
+      "main": [
+        [
+          {
+            "node": "Log contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize form/SMS/call": {
+      "main": [
+        [
+          {
+            "node": "Log contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log contact": {
+      "main": [
+        [
+          {
+            "node": "Read contact history",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read contact history": {
+      "main": [
+        [
+          {
+            "node": "Score repeat contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score repeat contacts": {
+      "main": [
+        [
+          {
+            "node": "Escalate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalate?": {
+      "main": [
+        [
+          {
+            "node": "Gemini drafts reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add to watch list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini drafts reply": {
+      "main": [
+        [
+          {
+            "node": "Alert owner in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert owner in Slack": {
+      "main": [
+        [
+          {
+            "node": "Log escalation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
