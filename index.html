@@ -4,19 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Second Ask · catch every customer who has to ask twice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Courier+Prime:wght@400;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700&family=Courier+Prime:wght@400;700&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
 <meta name="description" content="Demo: an n8n workflow that links a customer's emails, texts, calls and form fills, spots the ones asking about the same unresolved job again, and drafts a reply the owner approves.">
 <style>
   :root {
-    --ink: #111111; --ink-muted: #626260; --ink-subtle: #7b7b78;
-    --canvas: #f5f1ec; --surface: #ffffff; --surface-2: #ebe7e1;
-    --hairline: #d3cec6; --hairline-soft: #ebe7e1;
-    --accent: #ff5600; --accent-ink: #b33c00; --accent-soft: #fff0e8;
-    --watch: #8a6100; --watch-soft: #fbf1d9;
-    --ok: #0a7d34; --ok-soft: #e3f6e9;
-    --blue: #0007cb;
-    --radius: 12px;
-    --font: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-    --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+    --ink: #171923; --ink-muted: #4a4c5c; --ink-subtle: #666877;
+    --canvas: #eee8d8; --surface: #fffdf6; --surface-2: #e5ddc8;
+    --hairline: #c9bd9c; --hairline-soft: #ddd3b8;
+    --accent: #b3261e; --accent-ink: #8a1c15; --accent-soft: #f9e3df;
+    --watch: #6e5100; --watch-soft: #f6e9a8;
+    --ok: #1e6b3a; --ok-soft: #dcefd9;
+    --blue: #1d3d8f;
+    --sheet-yellow: #f7e98f; --sheet-pink: #f4c9cd;
+    --radius: 4px;
+    --font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --display: "Bitter", Georgia, "Times New Roman", serif;
+    --mono: "Courier Prime", "Courier New", Courier, monospace;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -197,6 +203,68 @@
   footer { padding: 40px 0 56px; color: var(--ink-subtle); font-size: 14px; border-top: 1px solid var(--hairline); }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
   @media (max-width: 480px) { .wrap { padding: 0 16px; } section { padding: 64px 0; } }
+
+  /* ---- Carbon Copy identity: triplicate work-order forms ---- */
+  h1, h2, h3 { font-family: var(--display); font-weight: 700; }
+  h1 { letter-spacing: -0.02em; max-width: 13ch; }
+  h2 { letter-spacing: -0.01em; }
+  .eyebrow, .label, .q-head, .stat span, .t-when, .gauge small, .src, table.rules th, .sh-head, .demo-bar .who, .stamp small, .window-label { font-family: var(--mono); }
+  .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 13px; color: var(--accent-ink); }
+  .btn { border-radius: 3px; }
+  .btn-primary:hover { background: #2a2d3d; }
+  .btn-accent:hover { background: #99201a; }
+  nav.top { background: rgba(238,232,216,.94); border-bottom: 1px dashed var(--hairline); }
+  .logo { font-family: var(--display); }
+  .logo-mark { border-radius: 3px; }
+  .hero { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(29,61,143,.07) 31px 32px); }
+  .carbon { position: relative; height: 436px; max-width: 460px; margin-left: auto; width: 100%; }
+  .sheet { position: absolute; left: 0; right: 0; padding: 14px 16px 18px; border: 1px solid rgba(23,25,35,.28); box-shadow: 0 1px 0 rgba(23,25,35,.1), 0 10px 18px -12px rgba(23,25,35,.5); background-image: linear-gradient(to right, transparent 0 14px, rgba(179,38,30,.35) 14px 15px, transparent 15px); }
+  .sheet p { font-family: var(--mono); font-size: 16px; line-height: 1.45; margin-top: 8px; padding-left: 14px; }
+  .sh-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-subtle); border-bottom: 1px dashed rgba(23,25,35,.35); padding: 0 0 6px 14px; }
+  .s-white { background-color: var(--surface); top: 0; transform: rotate(-1.5deg); }
+  .s-yellow { background-color: var(--sheet-yellow); top: 118px; left: 16px; right: -4px; transform: rotate(1deg); }
+  .s-pink { background-color: var(--sheet-pink); top: 236px; left: 6px; right: 10px; transform: rotate(-0.6deg); }
+  .stamp { position: absolute; right: -6px; bottom: 6px; transform: rotate(-9deg); border: 3px double var(--accent); color: var(--accent); padding: 6px 14px 8px; text-align: center; background: rgba(255,253,246,.55); border-radius: 4px; }
+  .stamp b { display: block; font: 700 28px/1.1 var(--display); text-transform: uppercase; letter-spacing: .04em; }
+  .stamp small { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .stat b, .tile .num, .price b, .gauge b { font-family: var(--display); font-weight: 700; }
+  .stats { border-top: 1px dashed var(--ink-subtle); border-bottom: 1px dashed var(--ink-subtle); }
+  .tile, .step, .pilot, table.rules, .demo-shell, .reason, textarea.draft { border-radius: 4px; }
+  .tile, .step { background: var(--surface); border-top: 4px solid var(--ink); }
+  .tile:nth-child(2) { border-top-color: #cdb73a; }
+  .tile:nth-child(3) { border-top-color: #d98a92; }
+  .demo-shell { box-shadow: 0 24px 50px -34px rgba(23,25,35,.55); }
+  .demo-bar, .demo-foot { background: #f6f0de; }
+  .seg { border-radius: 4px; }
+  .case-btn { border-left: 6px solid transparent; }
+  .case-btn[data-level="escalate"] { background: #fbeceb; border-left-color: var(--accent); }
+  .case-btn[data-level="watch"] { background: #fdf6d3; border-left-color: #cdb73a; }
+  .case-btn:hover { filter: brightness(.98); }
+  .case-btn[aria-current="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+  .case-name { font-family: var(--display); }
+  .pill { border-radius: 3px; font-family: var(--mono); }
+  .chan { border-radius: 3px; }
+  .timeline li { background: var(--surface); border: 1px solid var(--hairline); padding: 10px 12px; margin-bottom: 10px; box-shadow: 0 1px 0 rgba(23,25,35,.08); animation: sheet-in .45s ease both; animation-delay: calc(min(var(--i, 0), 5) * 140ms); }
+  .timeline li:nth-child(3n+2) { background: var(--sheet-yellow); }
+  .timeline li:nth-child(3n+3) { background: var(--sheet-pink); }
+  .timeline li:not(:last-child)::before { display: none; }
+  .reason { animation: sheet-in .35s ease both; animation-delay: calc(min(var(--i, 0), 5) * 110ms + 200ms); }
+  @keyframes sheet-in { from { opacity: 0; transform: translateY(-14px) rotate(-1.2deg); } to { opacity: 1; transform: none; } }
+  textarea.draft { font-family: var(--mono); font-size: 15px; background-color: #fffdf3; background-image: repeating-linear-gradient(to bottom, transparent 0 23px, rgba(29,61,143,.16) 23px 24px); line-height: 24px; }
+  .t-msg mark { background: #f3c9c4; }
+  .flow-wrap { background: var(--ink); border-radius: 4px; }
+  .node rect { rx: 4; fill: #20232f; stroke: #454859; }
+  .step h3::before { border-radius: 3px; font-family: var(--mono); }
+  .pilot li::before { border-radius: 2px; }
+  footer { border-top: 1px dashed var(--hairline); font-family: var(--mono); font-size: 13px; }
+  @media (max-width: 900px) { .carbon { margin: 8px auto 0; height: 360px; } }
+  @media (max-width: 480px) { .stamp b { font-size: 22px; } .sheet p { font-size: 14px; } .carbon { height: 340px; } .s-yellow { top: 112px; } .s-pink { top: 224px; } }
+  .sh-head, .t-when { color: var(--ink-muted); }
+  .s-pink { padding-bottom: 70px; }
+  .stamp { bottom: 0; }
+  .flow-pulse { stroke: #ff9f96; }
+  @media (max-width: 480px) { .s-pink { padding-bottom: 66px; } .carbon { height: 412px; } }
+  @media (prefers-reduced-motion: reduce) { .timeline li, .reason { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -236,12 +304,11 @@
           <a class="btn btn-ghost" href="#how">See the n8n workflow</a>
         </div>
       </div>
-      <div class="hero-card" aria-label="Example: three messages from one customer">
-        <div class="hc-head"><span>Same customer, 3 channels, 2 days</span><span class="pill escalate">Escalate</span></div>
-        <div class="bubble"><span class="chan"><svg><use href="#i-sms"/></svg></span><div>No heat since last night, can someone come today?<small>Text · Fri 8:12 PM</small></div></div>
-        <div class="bubble"><span class="chan"><svg><use href="#i-call"/></svg></span><div>Called again, still no heat. Nobody called back.<small>Call note · Sat 9:40 AM</small></div></div>
-        <div class="bubble"><span class="chan"><svg><use href="#i-form"/></svg></span><div>Third time asking. Will call another company if no one comes.<small>Web form · Sat 3:05 PM</small></div></div>
-        <div class="hc-verdict"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l6.5 12h-13z M8 6v3.5 M8 11.5v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Score 100 · emergency, asked 3 times, threatening to leave</div>
+      <div class="carbon" role="group" aria-label="Three messages from one customer on stacked work-order forms, stamped asked 3 times">
+        <div class="sheet s-white"><div class="sh-head"><span>Work order</span><span>Text · Fri 8:12 PM</span></div><p>No heat since last night, can someone come today?</p></div>
+        <div class="sheet s-yellow"><div class="sh-head"><span>Work order</span><span>Call note · Sat 9:40 AM</span></div><p>Called again, still no heat. Nobody called back.</p></div>
+        <div class="sheet s-pink"><div class="sh-head"><span>Work order</span><span>Web form · Sat 3:05 PM</span></div><p>Third time asking. Will call another company if no one comes.</p></div>
+        <div class="stamp"><b>Asked 3×</b><small>Escalate · call today</small></div>
       </div>
     </div>
     <div class="stats" aria-live="polite">
@@ -262,9 +329,9 @@
     </div>
     <div class="tri">
       <div class="tile">
-        <div class="num">~1 in 3</div>
-        <h3>contacts are a repeat</h3>
-        <p>Industry estimates put first-contact resolution near 70%, so roughly 30% of contacts are the same customer coming back about the same problem.</p>
+        <div class="num">20–30%</div>
+        <h3>of contacts are repeats</h3>
+        <p>Industry estimates put first-contact resolution at 70–80%, so roughly 20–30% of contacts are the same customer coming back about the same problem. These are vendor estimates, not data from small businesses.</p>
         <a class="src" href="https://www.kustomer.com/glossary/repeat-contact-rate/" target="_blank" rel="noopener">Source: Kustomer, repeat contact rate (industry estimate)</a>
       </div>
       <div class="tile">
@@ -351,7 +418,7 @@
           <g class="node hot" transform="translate(740,100)"><rect width="140" height="60" rx="10"/><text x="14" y="26">Score repeats</text><text class="sub" x="14" y="44">link email + phone</text></g>
           <g class="node" transform="translate(925,30)"><rect width="180" height="60" rx="10"/><text x="14" y="26">Escalate (60+)</text><text class="sub" x="14" y="44">Gemini draft → Slack → log</text></g>
           <g class="node" transform="translate(925,170)"><rect width="180" height="60" rx="10"/><text x="14" y="26">Watch (30–59)</text><text class="sub" x="14" y="44">add to watch list</text></g>
-          <text x="10" y="285" fill="#9c9a95" font-size="12">The orange line follows the escalated no-heat case from the demo.</text>
+          <text x="10" y="285" fill="#a9a8b5" font-size="12">The red line follows the escalated no-heat case from the demo.</text>
         </svg>
       </div>
     </div>
@@ -380,7 +447,7 @@
         <tr><td>Emergency</td><td>No heat, burst pipe, gas smell, flooding</td><td>+25, flagged on first ask</td></tr>
       </tbody>
     </table>
-    <p class="rules-note">60+ escalate, 30–59 watch. Resolved cases and single routine messages are left alone. Contacts are never merged on name alone.</p>
+    <p class="rules-note">60+ escalate, 30–59 watch. Resolved cases and single routine messages are left alone. Contacts are never merged on name alone. Known limitation: two customers who share one phone number, such as an office line, are treated as one customer.</p>
   </div>
 </section>
 
@@ -420,7 +487,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TOPIC = { emergency: 'Emergency', repeat_repair: 'Repair came back', no_show: 'Missed visit', billing: 'Billing', quote: 'Quote', general: 'General' };
   const CH = { email: 'Email', form: 'Web form', sms: 'Text', call: 'Call note', review: 'Review' };
-  const COLORS = { REPEAT: '#ff5600', WAITING: '#0007cb', CHANNEL_HOP: '#03b2cb', FRUSTRATION: '#ff2067', CHURN_THREAT: '#111111', EMERGENCY: '#b3e01c' };
+  const COLORS = { REPEAT: '#b3261e', WAITING: '#1d3d8f', CHANNEL_HOP: '#2a7f8f', FRUSTRATION: '#8e2a5f', CHURN_THREAT: '#171923', EMERGENCY: '#b07d00' };
   const AVG = 450;
   const WORDS = /\b(again|still|third time|nobody|no one|ignored|ridiculous|waiting|unacceptable|cancel|refund|another company|competitor|review|yelp|bbb|1 star|one star|lawyer)\b/gi;
 
@@ -467,7 +534,7 @@
     const q = $('queue');
     q.innerHTML = `<div class="q-head"><span>${state.cases.length} cases need a look</span><span>score</span></div>` +
       (state.cases.length ? state.cases.map(c => `
-      <button type="button" class="case-btn" data-id="${esc(c.id)}" aria-current="${c.id === state.selected}">
+      <button type="button" class="case-btn" data-level="${c.level}" data-id="${esc(c.id)}" aria-current="${c.id === state.selected}">
         <div class="case-top"><span class="case-name">${esc(c.customer.name || 'Unknown')}</span><span class="score">${c.score}</span></div>
         <div class="case-meta">${statusPill(c)}<span>${esc(TOPIC[c.topic] || c.topic)}</span><span>· ${c.contacts.length}× asked</span>${c.hoursWaiting ? `<span>· ${c.hoursWaiting}h waiting</span>` : ''}</div>
         <div class="case-meta"><span class="chans">${c.channels.map(chan).join('')}</span></div>
@@ -491,11 +558,11 @@
         <div class="gauge"><b>${c.score}</b><small>of 100 · ${statusPill(c)}</small></div>
       </div>
       <div class="bar" aria-hidden="true">${c.reasons.map(r => `<i style="width:${(r.points / Math.max(total, 100)) * 100}%;background:${COLORS[r.code] || '#999'}"></i>`).join('')}</div>
-      <div class="reasons">${c.reasons.map(r => `<span class="reason"><span class="dot" style="background:${COLORS[r.code] || '#999'}"></span>${esc(r.text)} <b>+${r.points}</b></span>`).join('')}</div>
+      <div class="reasons">${c.reasons.map((r, i) => `<span class="reason" style="--i:${i}"><span class="dot" style="background:${COLORS[r.code] || '#999'}"></span>${esc(r.text)} <b>+${r.points}</b></span>`).join('')}</div>
       <div class="d-grid">
         <div>
           <p class="label">History across channels</p>
-          <ol class="timeline">${c.contacts.map(m => `<li>${chan(m.channel)}<div><div class="t-when">${esc(CH[m.channel] || m.channel)} · ${fmtWhen(m.receivedAt)} · ${esc(m.status)}</div><div class="t-msg">${hl(m.message)}</div></div></li>`).join('')}</ol>
+          <ol class="timeline">${c.contacts.map((m, i) => `<li style="--i:${i}">${chan(m.channel)}<div><div class="t-when">${esc(CH[m.channel] || m.channel)} · ${fmtWhen(m.receivedAt)} · ${esc(m.status)}</div><div class="t-msg">${hl(m.message)}</div></div></li>`).join('')}</ol>
         </div>
         <div>
           <p class="label"><label for="draft">Draft reply to ${esc(firstName(c.customer.name))}</label></p>

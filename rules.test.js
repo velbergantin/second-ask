@@ -18,6 +18,16 @@ const row = (id, hours, overrides = {}) => ({
 const run = (rows, options) => analyze(rows, { now: SAMPLE_NOW, ...options });
 const points = (item, code) => item.reasons.find(reason => reason.code === code)?.points;
 
+function analyzeCustomerCSV(rows) {
+  const csv = [HEADER, ...rows.map(([id, name, email, phone]) =>
+    [id, '2026-11-30T16:00:00-05:00', 'email', name, email, phone, 'Checking in', 'open'].join(',')
+  )].join('\n');
+  const { contacts, errors } = parseCSV(csv);
+  assert.deepEqual(errors, []);
+  assert.equal(contacts.length, rows.length);
+  return run(contacts);
+}
+
 test('loads as a classic script and exposes the same API as CommonJS', () => {
   const context = vm.createContext({});
   vm.runInContext(fs.readFileSync(require.resolve('./rules.js'), 'utf8'), context);
@@ -139,6 +149,85 @@ test('merges customers transitively through email and phone and never through na
   assert.deepEqual(item.customer, { name: 'Rae West', email: 'rae@example.com', phone: '5550100111' });
 });
 
+test('links contacts whose email differs only in letter case or surrounding spaces', () => {
+  const { cases, summary } = analyzeCustomerCSV([
+    ['a', 'Rae Stone', 'rae@example.com', ''],
+    ['b', 'Rae Stone', 'RAE@Example.COM', ''],
+    ['c', 'Rae Stone', '  rae@example.com  ', '']
+  ]);
+  assert.equal(summary.customers, 1);
+  assert.equal(cases.length, 1);
+  assert.equal(cases[0].customer.email, 'rae@example.com');
+  assert.deepEqual(cases[0].contacts.map(contact => contact.id), ['a', 'b', 'c']);
+});
+
+test('links phone-only contacts across punctuation and country code formats', () => {
+  const { cases, summary } = analyzeCustomerCSV([
+    ['a', 'Rae Stone', '', '(614) 555-0101'],
+    ['b', 'Rae Stone', '', '614-555-0101'],
+    ['c', 'Rae Stone', '', '+1 614 555 0101'],
+    ['d', 'Rae Stone', '', '1-614-555-0101']
+  ]);
+  assert.equal(summary.customers, 1);
+  assert.equal(cases.length, 1);
+  assert.equal(cases[0].customer.phone, '6145550101');
+  assert.deepEqual(cases[0].contacts.map(contact => contact.id), ['a', 'b', 'c', 'd']);
+});
+
+test('links a phone-only and an email-only contact through a later contact with both', () => {
+  const firstContacts = [
+    ['a', 'Rae Stone', '', '614-555-0101'],
+    ['b', 'Rae Stone', 'rae@example.com', '']
+  ];
+  assert.equal(analyzeCustomerCSV(firstContacts).summary.customers, 2);
+
+  const { cases, summary } = analyzeCustomerCSV([
+    ...firstContacts,
+    ['c', 'Rae Stone', 'rae@example.com', '614-555-0101']
+  ]);
+  assert.equal(summary.customers, 1);
+  assert.equal(cases.length, 1);
+  assert.deepEqual(cases[0].contacts.map(contact => contact.id), ['a', 'b', 'c']);
+});
+
+test('keeps customers with the same first name and different emails and phones separate', () => {
+  const { cases, summary } = analyzeCustomerCSV([
+    ['a', 'Rae Stone', 'rae.stone@example.com', '614-555-0101'],
+    ['b', 'Rae West', 'rae.west@example.com', '614-555-0102']
+  ]);
+  assert.equal(summary.customers, 2);
+  assert.deepEqual(cases, []);
+});
+
+test('keeps contacts with the same full name and no shared email or phone separate', () => {
+  const { cases, summary } = analyzeCustomerCSV([
+    ['a', 'Rae Stone', 'rae@example.com', ''],
+    ['b', 'Rae Stone', '', '614-555-0101']
+  ]);
+  assert.equal(summary.customers, 2);
+  assert.deepEqual(cases, []);
+});
+
+test('ignores a shared phone with fewer than seven digits when linking customers', () => {
+  const { cases, summary } = analyzeCustomerCSV([
+    ['a', 'Rae Stone', 'rae@example.com', '123-456'],
+    ['b', 'Sam Reed', 'sam@example.com', '123-456']
+  ]);
+  assert.equal(summary.customers, 2);
+  assert.deepEqual(cases, []);
+});
+
+test('merges two customers sharing one office phone number (known limitation)', () => {
+  // Both customers merge because the shared office phone matches despite their different emails.
+  const { cases, summary } = analyzeCustomerCSV([
+    ['a', 'Rae Stone', 'rae@example.com', '614-555-0101'],
+    ['b', 'Sam Reed', 'sam@example.com', '614-555-0101']
+  ]);
+  assert.equal(summary.customers, 1);
+  assert.equal(cases.length, 1);
+  assert.deepEqual(cases[0].contacts.map(contact => contact.id), ['a', 'b']);
+});
+
 test('skips resolved topics and applies both emergency eligibility and the score cutoff', () => {
   const emergency = { message: 'Gas smell' };
   const { cases, summary } = run([
@@ -187,6 +276,11 @@ test('report escapes CSV, neutralizes each formula prefix and defaults to pendin
     const csv = toReportCSV([item], { [item.id]: { status: 'called', note: prefix + 'hi, "there"\nnext line' } });
     assert.ok(csv.endsWith(`,called,"'${prefix}hi, ""there""\nnext line"`));
   }
+});
+
+test('sample CSV produces four cases', () => {
+  const { contacts } = parseCSV(SAMPLE_CSV);
+  assert.equal(run(contacts).cases.length, 4);
 });
 
 test('sample delivers the exact summary and demo scenarios', () => {

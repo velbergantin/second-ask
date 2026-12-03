@@ -9,7 +9,7 @@ A portfolio demo for plumbing, HVAC and other home-service businesses. It links 
 ![Second Ask demo](portfolio/02_demo_desktop.png)
 
 ## Why this exists
-Most AI support triage reads one message at a time. The third "still no heat" looks like the first. Industry estimates put roughly 1 in 3 contacts as a repeat of an unresolved issue, and a repeat contact is one of the earliest signs a customer is about to leave. Second Ask joins the channels by customer first, then decides.
+Most AI support triage reads one message at a time. The third "still no heat" looks like the first. Industry estimates put roughly 20-30% of contacts as a repeat of an unresolved issue (vendor figures, not small-business data), and a repeat contact is one of the earliest signs a customer is about to leave. Second Ask joins the channels by customer first, then decides.
 
 ## What the demo shows
 - **Message by message vs Second Ask:** the same 22 messages as a normal inbox, then grouped into 4 cases.

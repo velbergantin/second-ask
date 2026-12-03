@@ -7,4 +7,4 @@
 - **Offer:** free 14-day read-only pilot, then a fixed-price setup on the client's own n8n, Gmail, Sheets and Slack, with a written handover and Loom.
 - **Upsells:** SMS tool integration (Twilio, OpenPhone), CRM write-back, weekly repeat-contact report.
 - **Fits:** service menu #3 (inbox triage + AI drafts + approval) and client pain #4 (inbox overload, drafts plus approval).
-- **Design:** Intercom-inspired editorial style (cream canvas, charcoal ink, one orange accent). See `DESIGN.md`.
+- **Design:** "Carbon Copy": triplicate work-order forms (white, canary, pink sheets), rubber-stamp red, typewriter type. See `DESIGN.md`.
